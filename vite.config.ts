@@ -10,6 +10,7 @@ export default createAppConfig({
 	main: join(import.meta.dirname, 'src', 'main.ts'),
 	viewer: join(import.meta.dirname, 'src', 'viewer.ts'),
 	files: join(import.meta.dirname, 'src', 'files.ts'),
+	admin: join(import.meta.dirname, 'src', 'settings', 'admin.ts'),
 }, {
 	// The REUSE licence plugin loops forever on Windows (dirname of a drive root never equals '/').
 	extractLicenseInformation: process.platform === 'win32' ? false : undefined,

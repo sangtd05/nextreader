@@ -1,0 +1,60 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+      - name: Package and checksum
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's:.*<version>\(.*\)</version>.*:\1:p' appinfo/info.xml | head -1)
+          test -n "$version"
+          rm -rf dist && mkdir -p dist/ebookreader
+          tar --exclude-vcs --exclude='*.map' -cf - \
+            $(for p in appinfo css dist img js l10n lib resources templates LICENSE README.md CHANGELOG.md CHANGELOG.de.md openapi.json; do [ -e "$p" ] && echo "./$p"; done) \
+            | tar -xf - -C dist/ebookreader
+          tar -C dist -czf dist/ebookreader.tar.gz ebookreader
+          (cd dist && sha256sum ebookreader.tar.gz > SHA256SUMS.txt)
+          echo "version=$version" >> "$GITHUB_ENV"
+          echo "Built E-Book Reader $version from $GITHUB_SHA"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ebookreader-${{ env.version }}-${{ github.sha }}
+          path: |
+            dist/ebookreader.tar.gz
+            dist/SHA256SUMS.txt
+
+      - name: Publish release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        with:
+          tag_name: v${{ env.version }}
+          name: E-Book Reader ${{ env.version }}
+          body: Build from ${{ github.sha }}.
+          prerelease: false
+          overwrite_files: true
+          files: |
+            dist/ebookreader.tar.gz
+            dist/SHA256SUMS.txt

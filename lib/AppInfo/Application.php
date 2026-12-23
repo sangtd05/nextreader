@@ -17,6 +17,7 @@ use OCA\EbookReader\Listener\LoadFilesScriptsListener;
 use OCA\EbookReader\Listener\LoadViewerListener;
 use OCA\EbookReader\Listener\ShareEventListener;
 use OCA\EbookReader\Listener\UserDeletedListener;
+use OCA\EbookReader\Notification\Notifier;
 use OCA\EbookReader\Preview\EbookCoverProvider;
 use OCA\Files\Event\LoadAdditionalScriptsEvent;
 use OCA\Viewer\Event\LoadViewer;
@@ -59,6 +60,7 @@ class Application extends App implements IBootstrap {
 
 	public function register(IRegistrationContext $context): void {
 		$context->registerCapability(Capabilities::class);
+		$context->registerNotifierService(Notifier::class);
 		$context->registerDashboardWidget(ContinueReadingWidget::class);
 		$context->registerPreviewProvider(EbookCoverProvider::class, EbookCoverProvider::MIME_REGEX);
 
