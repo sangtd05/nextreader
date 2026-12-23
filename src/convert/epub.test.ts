@@ -49,6 +49,12 @@ describe('buildEpub', () => {
 		expect(epubPageHrefs(3)).toEqual(['OEBPS/pages/0001.xhtml', 'OEBPS/pages/0002.xhtml', 'OEBPS/pages/0003.xhtml'])
 	})
 
+	it('strips nested markup from the description', () => {
+		const files = unzipSync(buildEpub(pages(1), { description: '<p>Hello <b>world</b> <scr<script>ipt>alert(1)</script></p>' }, false))
+		const opf = strFromU8(files['OEBPS/content.opf'])
+		expect(opf).toContain('<dc:description>Hello world ipt&gt;alert(1)</dc:description>')
+	})
+
 	it('sets the page progression for right to left comics', () => {
 		const files = unzipSync(buildEpub(pages(2), {}, true))
 		expect(strFromU8(files['OEBPS/content.opf'])).toContain('<spine page-progression-direction="rtl">')

@@ -55,9 +55,31 @@ export function escapeXml(s: string): string {
  * @param html
  */
 function plainText(html: string): string {
-	return html
-		.replace(/<\/(p|div)\s*>|<br\s*\/?>/gi, '\n')
-		.replace(/<[^>]*>/g, '')
+	let text = ''
+	let tag = ''
+	let inTag = false
+	for (const ch of html) {
+		if (inTag) {
+			if (ch !== '>') {
+				tag += ch
+				continue
+			}
+			const trimmed = tag.trim().toLowerCase()
+			const closing = trimmed.startsWith('/')
+			const name = trimmed.replace(/^\//, '').split(/[\s/>]/)[0]
+			if (name === 'br' || (closing && (name === 'p' || name === 'div'))) {
+				text += '\n'
+			}
+			tag = ''
+			inTag = false
+		} else if (ch === '<') {
+			inTag = true
+			tag = ''
+		} else {
+			text += ch
+		}
+	}
+	return text
 		.replace(/&nbsp;/g, ' ')
 		.replace(/&lt;/g, '<')
 		.replace(/&gt;/g, '>')

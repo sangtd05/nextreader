@@ -9,7 +9,7 @@ This fork is maintained by [sangtd05](https://github.com/sangtd05). It adds rele
 Nextcloud in a container named `nextcloud`. The example uses podman; use docker instead if that is what the server runs. Requires Nextcloud 33–35, PHP 8.2+, and outbound HTTPS to `api.github.com` and `github.com`.
 
 ```sh
-V=1.0.8
+V=1.0.9
 T=/tmp/ebookreader.tar.gz
 D=/var/www/html/custom_apps/ebookreader
 curl -fL -o $T https://github.com/sangtd05/nextreader/releases/download/v$V/ebookreader.tar.gz
@@ -23,7 +23,7 @@ podman exec nextcloud rm -f /tmp/ebookreader.tar.gz
 podman exec -u www-data nextcloud php occ app:enable ebookreader
 ```
 
-- Replace `V=1.0.8` with the release to install (see the releases page). The tarball is a plain copy of the app folder.
+- Replace `V=1.0.9` with the release to install (see the releases page). The tarball is a plain copy of the app folder.
 - For a clean overwrite of an existing install, delete everything in the app folder before extracting, then run `occ upgrade` instead of `occ app:enable`.
 - Background jobs need cron for large libraries; see the upstream README. Optional 7-Zip/bsdtar enables server-side CBR and CB7 handling.
 - Without a GitHub token the server may hit GitHub's 60 requests/hour limit while checking releases. Set a token with no scopes in Administration settings ▸ E-Book Reader, or run `podman exec -u www-data nextcloud php occ config:app:set ebookreader github_token --value='<token>'`.

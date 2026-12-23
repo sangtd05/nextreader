@@ -1,6 +1,6 @@
 {
 	"name": "ebookreader",
-	"version": "1.0.8",
+	"version": "1.0.9",
 	"description": "E-book library, reader and editor for Nextcloud",
 	"private": true,
 	"type": "module",
@@ -55,6 +55,8 @@
 		"vue-tsc": "^3.3.14"
 	},
 	"overrides": {
-		"minimatch": "^11.0.12"
+		"glob": "^14.0.9",
+		"minimatch": "^11.0.12",
+		"semver": "^7.8.6"
 	}
 }
