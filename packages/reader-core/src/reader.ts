@@ -27,6 +27,7 @@ import { atScrolledBookEdge, planNavigation, toLocator } from './locator.ts'
 import { LongstripView, stripProgress } from './longstrip.ts'
 import { openBook } from './open-book.ts'
 import { hardenBook, SECTION_CSP } from './secure-sections.ts'
+import { configureSectionServing } from './section-serving.ts'
 import { buildCss, themeBackground } from './themes.ts'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -43,6 +44,9 @@ const FILTER_STYLE = 'foliate-view::part(filter){filter:var(--ebookreader-comic-
  * @param options
  */
 export function createReader(container: HTMLElement, options: ReaderOptions = {}): ReaderHandle {
+	if (options.sectionUrlBase) {
+		configureSectionServing(options.sectionUrlBase)
+	}
 	// foliate registers its click/key/touch listeners inside the section documents; without
 	// allow-scripts Chromium and WebKit refuse to run them ("Blocked script execution"), which
 	// breaks navigation and comic rendering. Book scripts stay blocked by the section CSP,

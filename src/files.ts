@@ -7,6 +7,7 @@ import type { IFileAction } from '@nextcloud/files'
 import { Permission, registerFileAction } from '@nextcloud/files'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
+import { openReaderWindow } from './services/readerWindow.ts'
 
 const EBOOK_MIMES = [
 	'application/epub+zip',
@@ -38,7 +39,7 @@ const openAction: IFileAction = {
 	iconSvgInline: () => BOOK_SVG,
 	enabled: ({ nodes }) => isEbook(nodes),
 	async exec({ nodes }) {
-		window.location.href = generateUrl('/apps/ebookreader/read/{fileId}', { fileId: nodes[0].fileid as number })
+		openReaderWindow(nodes[0].fileid as number)
 		return null
 	},
 	order: 50,

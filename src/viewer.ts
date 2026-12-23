@@ -64,25 +64,56 @@ const EbookReaderViewer = {
 		davPath: { type: String, default: '' },
 		active: { type: Boolean, default: false },
 	},
+	data() {
+		return { opened: false }
+	},
 	computed: {
 		src(this: { fileid: number | string | null, filename: string, source: string, davPath: string }): string {
 			const token = isPublicShare() ? getSharingToken() : null
 			if (token) {
 				const path = publicSharePath(this.source || this.davPath, token) ?? this.filename
-				return generateUrl('/apps/ebookreader/s/{token}', { token }) + '?embedded=1&path=' + encodeURIComponent(path)
+				return generateUrl('/apps/ebookreader/s/{token}', { token }) + '?standalone=1&path=' + encodeURIComponent(path)
 			}
-			return generateUrl('/apps/ebookreader/read/{fileid}', { fileid: String(this.fileid) }) + '?embedded=1'
+			return generateUrl('/apps/ebookreader/read/{fileid}', { fileid: String(this.fileid) }) + '?standalone=1'
+		},
+	},
+	watch: {
+		// eslint-disable-next-line @typescript-eslint/no-explicit-any
+		active(this: any): void {
+			this.openStandalone()
+		},
+	},
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	mounted(this: any): void {
+		this.openStandalone()
+	},
+	methods: {
+		// eslint-disable-next-line @typescript-eslint/no-explicit-any
+		openStandalone(this: any): void {
+			if (!this.active || !this.src || this.opened) {
+				return
+			}
+			this.opened = true
+			const win = window.open(this.src, '_blank')
+			if (win) {
+				win.opener = null
+				const viewer = (window as unknown as { OCA?: { Viewer?: { close?: () => void } } }).OCA?.Viewer
+				viewer?.close?.()
+			}
 		},
 	},
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	render(this: any, h: (...args: any[]) => unknown) {
-		if (!this.active || this.fileid === null) {
+		if (!this.active || !this.src) {
 			return h('div')
 		}
-		return h('iframe', {
-			attrs: { src: this.src, title: this.filename, allow: 'fullscreen' },
-			style: { position: 'absolute', inset: '0', width: '100%', height: '100%', border: '0', background: '#fff' },
-		})
+		return h('div', {
+			style: { padding: '24px', textAlign: 'center' },
+		}, [
+			h('a', {
+				attrs: { href: this.src, target: '_blank', rel: 'noopener' },
+			}, this.filename || 'Open in E-Book Reader'),
+		])
 	},
 }
 

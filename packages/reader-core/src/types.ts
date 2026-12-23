@@ -80,6 +80,8 @@ export interface ReaderOptions {
 	sandboxScripts?: boolean
 	/** Provides libarchive's worker source + wasm URL (CBR). Resolved lazily. */
 	loadLibarchive?: () => Promise<{ workerSource: string, wasmUrl: string }>
+	/** Base URL of the app (trailing slash): section documents are served from it via a service worker */
+	sectionUrlBase?: string
 }
 
 export interface TocItem {

@@ -70,12 +70,12 @@ import { mdiBookMultipleOutline, mdiBookOutline, mdiBookshelf, mdiClose, mdiFold
 import { showError } from '@nextcloud/dialogs'
 import { n, t } from '@nextcloud/l10n'
 import { computed, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcDialog from '@nextcloud/vue/components/NcDialog'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
+import { openReaderWindow } from '../../services/readerWindow.ts'
 import { useLibraryStore } from '../../stores/library.ts'
 import { shareTargetId, useSharesStore } from '../../stores/shares.ts'
 import { useShelvesStore } from '../../stores/shelves.ts'
@@ -85,7 +85,6 @@ const emit = defineEmits<{ close: [] }>()
 const shares = useSharesStore()
 const shelves = useShelvesStore()
 const library = useLibraryStore()
-const router = useRouter()
 const busy = ref(false)
 const error = ref('')
 
@@ -160,7 +159,7 @@ function open(item: Share): void {
 		if ([...library.books, ...library.recent].some((b) => b.fileId === fileId)) {
 			library.setActive(fileId)
 		} else {
-			void router.push(`/read/${fileId}`)
+			openReaderWindow(fileId)
 		}
 		emit('close')
 	}

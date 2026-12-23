@@ -18,6 +18,8 @@
  * inside the section documents; see docs/SECURITY-READER.md.
  */
 
+import { publishSection, releaseSection } from './section-serving.ts'
+
 export const SECTION_CSP = 'default-src \'none\'; img-src blob: data:; media-src blob: data:; style-src blob: \'unsafe-inline\'; font-src blob: data:; script-src \'none\'; base-uri \'none\'; form-action \'none\'; frame-src \'none\'; object-src \'none\''
 
 const XHTML_NS = 'http://www.w3.org/1999/xhtml'
@@ -155,7 +157,8 @@ async function rewrite(url: string): Promise<string> {
 		return url
 	}
 	const out = injectCsp(await blob.text(), blob.type)
-	return URL.createObjectURL(new Blob([out.text], { type: out.type }))
+	const served = await publishSection(out.text, out.type, SECTION_CSP)
+	return served ?? URL.createObjectURL(new Blob([out.text], { type: out.type }))
 }
 
 /**
@@ -192,6 +195,7 @@ export function hardenBook(book: BookLike): void {
 		section.unload = () => {
 			origUnload?.()
 			for (const u of mine) {
+				releaseSection(u)
 				URL.revokeObjectURL(u)
 			}
 			mine = []

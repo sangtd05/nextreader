@@ -3,7 +3,7 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <template>
-	<div class="ebr" :class="{ 'ebr--embedded': embedded || isPublic, 'ebr--fullscreen': fullscreen.active.value }" :data-theme="effectiveTheme">
+	<div class="ebr" :class="{ 'ebr--embedded': embedded || isPublic, 'ebr--standalone': standalone, 'ebr--fullscreen': fullscreen.active.value }" :data-theme="effectiveTheme">
 		<header v-show="chrome" class="ebr__bar ebr__bar--top">
 			<NcButton
 				v-if="!embedded && !isPublic"
@@ -270,6 +270,7 @@ import type { Annotation, AnnotationColor, Book, Locator, Progress, ReaderSettin
 
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { translate as t } from '@nextcloud/l10n'
+import { generateUrl } from '@nextcloud/router'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -327,6 +328,7 @@ const logger = {
 const route = useRoute()
 const router = useRouter()
 const embedded = computed(() => route.query.embedded === '1')
+const standalone = computed(() => route.query.standalone === '1' || (!embedded.value && !isPublic))
 
 const largeDownload = useLargeDownloadConfirm()
 /** Leaves fullscreen by itself when the reader is closed (scope dispose) */
@@ -334,6 +336,7 @@ const fullscreen = useFullscreen()
 const fullscreenLabel = computed(() => fullscreen.active.value ? t('ebookreader', 'Exit fullscreen') : t('ebookreader', 'Fullscreen'))
 // The Nextcloud header lies outside the reader: hide it while the page is fullscreen (see .ebr--fullscreen)
 watchEffect(() => document.documentElement.classList.toggle('ebookreader-fullscreen', fullscreen.active.value))
+watchEffect(() => document.documentElement.classList.toggle('ebookreader-standalone', standalone.value))
 const stage = ref<HTMLElement | null>(null)
 const book = ref<Book | null>(null)
 const state = ref<'loading' | 'ready' | 'error'>('loading')
@@ -969,6 +972,9 @@ async function flushBeforeLeave(): Promise<void> {
  */
 async function close(): Promise<void> {
 	await flushBeforeLeave()
+	if (standalone.value) {
+		window.close()
+	}
 	if (window.history.state?.back) {
 		router.back()
 	} else {
@@ -1079,6 +1085,7 @@ async function startReader(source: ReaderSource, format: Book['format'], initial
 			comicGrayscale: viewSettings.comicGrayscale,
 		},
 		loadLibarchive,
+		sectionUrlBase: generateUrl('/apps/ebookreader/'),
 	})
 	unsubs.push(
 		reader.on('relocate', ({ locator, percentage: p, atEnd, page }) => {
@@ -1199,6 +1206,7 @@ onBeforeUnmount(() => {
 	reader?.destroy()
 	annotations.reset()
 	document.documentElement.classList.remove('ebookreader-fullscreen')
+	document.documentElement.classList.remove('ebookreader-standalone')
 })
 </script>
 
@@ -1213,6 +1221,8 @@ onBeforeUnmount(() => {
 .ebr[data-theme='dark'] { --ebr-bg: #1c1c1e; --ebr-fg: #d8d8d8; }
 /* Inside the Files viewer iframe: cover the embedded page completely, including its header */
 .ebr--embedded { inset: 0; z-index: 10000; }
+/* Opened in its own browser window: cover the whole viewport, the Nextcloud header is hidden */
+.ebr--standalone { inset: 0; }
 /*
  * Fullscreen: the whole page (documentElement) is fullscreen so dialogs/popovers teleported to <body> stay visible.
  * The reader covers the viewport but keeps its z-index, so those dialogs still stack above it as usual.
@@ -1257,4 +1267,7 @@ onBeforeUnmount(() => {
 <style>
 /* The Nextcloud header (stacked above the reader) would cover the toolbar in fullscreen */
 html.ebookreader-fullscreen #header { display: none !important; }
+html.ebookreader-standalone #header { display: none !important; }
+html.ebookreader-standalone #content,
+html.ebookreader-standalone #content-vue { top: 0 !important; height: 100vh !important; }
 </style>

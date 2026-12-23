@@ -4,6 +4,7 @@
 -->
 <template>
 	<NcAppSidebar
+		ref="sidebar"
 		:name="title"
 		:subname="authors"
 		:open="true"
@@ -197,7 +198,7 @@ import { mdiBookOpenPageVariant, mdiBookOpenVariant, mdiBookshelf, mdiDeleteOutl
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import NcAppSidebar from '@nextcloud/vue/components/NcAppSidebar'
 import NcAppSidebarTab from '@nextcloud/vue/components/NcAppSidebarTab'
@@ -216,6 +217,7 @@ import TagEditor from './TagEditor.vue'
 import { sanitizeDescription } from '../../editor/sanitize.ts'
 import { getSuggestions } from '../../services/api.ts'
 import { hasFeature } from '../../services/features.ts'
+import { openReaderWindow } from '../../services/readerWindow.ts'
 import { hasSuggestions, normalizeSuggestions } from '../../services/suggestions.ts'
 import { useLibraryStore } from '../../stores/library.ts'
 import { useSettingsStore } from '../../stores/settings.ts'
@@ -240,6 +242,30 @@ const showConvert = ref(false)
 const showShelf = ref(false)
 const showShare = ref(false)
 const access = useTemplateRef<InstanceType<typeof BookShareAccess>>('access')
+const sidebar = useTemplateRef<InstanceType<typeof NcAppSidebar>>('sidebar')
+
+/**
+ * Closes the panel when clicking anywhere outside of it (menus and dialogs excluded).
+ *
+ * @param e
+ */
+function onDocumentPointerDown(e: PointerEvent): void {
+	const target = e.target
+	if (!(target instanceof Element)) {
+		return
+	}
+	const root = sidebar.value?.$el as HTMLElement | undefined
+	if (root?.contains(target)) {
+		return
+	}
+	if (target.closest('[role="dialog"], [role="menu"], [role="listbox"], .modal-container, .modal-mask, .v-popper__popper, [class*="popper"], [class*="popover"], .vs__dropdown-menu')) {
+		return
+	}
+	emit('close')
+}
+
+onMounted(() => document.addEventListener('pointerdown', onDocumentPointerDown, true))
+onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPointerDown, true))
 
 /**
  * The share dialog may have added or removed shares: the access list loads again.
@@ -297,7 +323,7 @@ watch(() => [props.book.fileId, props.book.readStatus], () => {
  * @param other
  */
 function readBook(other: Book): void {
-	void router.push(`/read/${other.fileId}`)
+	openReaderWindow(other.fileId)
 }
 
 const filesUrl = computed(() => generateUrl('/apps/files/files/{fileId}', { fileId: props.book.fileId })
@@ -444,7 +470,7 @@ function onConverted(fileId: number): void {
  *
  */
 function read(): void {
-	void router.push(`/read/${props.book.fileId}`)
+	openReaderWindow(props.book.fileId)
 }
 
 /**
@@ -582,5 +608,21 @@ function edit(): void {
 			text-decoration: underline;
 		}
 	}
+}
+</style>
+
+<style>
+/* The details panel overlays the library instead of taking space in the flex row */
+.app-sidebar {
+	position: fixed !important;
+	top: 0 !important;
+	right: 0 !important;
+	bottom: 0 !important;
+	left: auto !important;
+	margin: 0 !important;
+	height: auto !important;
+	z-index: 1600 !important;
+	transition: none !important;
+	box-shadow: -2px 0 12px rgba(0, 0, 0, 0.2);
 }
 </style>
